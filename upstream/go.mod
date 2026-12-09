@@ -30,7 +30,7 @@ require (
 	github.com/tektoncd/pipeline v1.14.1
 	github.com/tektoncd/plumbing v0.0.0-20250430145243-3b7cd59879c1
 	github.com/tektoncd/triggers v0.36.5
-	github.com/theupdateframework/go-tuf v0.7.0
+	github.com/theupdateframework/go-tuf v0.7.1
 	go.opentelemetry.io/otel v1.44.0
 	go.uber.org/multierr v1.11.0
 	go.uber.org/zap v1.28.0
@@ -39,10 +39,10 @@ require (
 	golang.org/x/text v0.42.0
 	gopkg.in/h2non/gock.v1 v1.1.2
 	gotest.tools/v3 v3.5.2
-	k8s.io/api v0.36.6
-	k8s.io/apimachinery v0.36.6
+	k8s.io/api v0.36.7
+	k8s.io/apimachinery v0.36.7
 	k8s.io/cli-runtime v0.29.15
-	k8s.io/client-go v0.36.6
+	k8s.io/client-go v0.36.7
 	knative.dev/pkg v0.0.0-20260531000007-52dbd5ece63f
 	sigs.k8s.io/yaml v1.6.0
 )
