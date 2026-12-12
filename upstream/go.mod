@@ -29,7 +29,7 @@ require (
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10
 	github.com/tektoncd/hub v0.0.0-00010101000000-000000000000
-	github.com/tektoncd/pipeline v1.12.3
+	github.com/tektoncd/pipeline v1.12.4
 	github.com/tektoncd/plumbing v0.0.0-20250430145243-3b7cd59879c1
 	github.com/tektoncd/triggers v0.35.1-0.20260401091813-1aad8a1898ec
 	github.com/theupdateframework/go-tuf v0.7.1
@@ -42,10 +42,10 @@ require (
 	google.golang.org/protobuf v1.36.12
 	gotest.tools v2.2.0+incompatible
 	gotest.tools/v3 v3.5.2
-	k8s.io/api v0.35.10
-	k8s.io/apimachinery v0.35.10
+	k8s.io/api v0.35.11
+	k8s.io/apimachinery v0.35.11
 	k8s.io/cli-runtime v0.29.15
-	k8s.io/client-go v0.35.10
+	k8s.io/client-go v0.35.11
 	knative.dev/pkg v0.0.0-20260329160701-396dbaacd652
 	sigs.k8s.io/yaml v1.6.0
 )
