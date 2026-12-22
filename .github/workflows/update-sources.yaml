@@ -28,6 +28,35 @@ jobs:
           pushd upstream
           git checkout -B release-v0.47.x origin/release-v0.47.x
           popd
+
+      - name: Update tkn client version in Dockerfile
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -x
+          UPSTREAM_BRANCH=release-v0.47.x
+          MAJOR_MINOR=$(echo "$UPSTREAM_BRANCH" | sed -E 's/^release-v([0-9]+\.[0-9]+)\.x$/\1/')
+          MAJOR_MINOR_RE=$(printf '%s' "$MAJOR_MINOR" | sed 's/\./\\./g')
+
+          RELEASED_TAGS=$(gh api repos/tektoncd/cli/releases --paginate \
+            --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' \
+            | grep -E "^v${MAJOR_MINOR_RE}\.[0-9]+$" \
+            | sort -rV)
+
+          LATEST_TAG=""
+          for tag in $RELEASED_TAGS; do
+            if (cd upstream && git merge-base --is-ancestor "$tag" HEAD 2>/dev/null); then
+              LATEST_TAG="$tag"
+              break
+            fi
+          done
+          if [ -z "$LATEST_TAG" ]; then
+            echo "::error::No published, merged release found on tektoncd/cli:${UPSTREAM_BRANCH}"
+            exit 1
+          fi
+          TKN_CLIENT_VERSION="${LATEST_TAG#v}"
+          echo "Latest published tektoncd/cli ${MAJOR_MINOR} release: ${LATEST_TAG}; using TKN_CLIENT_VERSION=${TKN_CLIENT_VERSION}"
+          sed -i "s/^ARG TKN_CLIENT_VERSION=.*/ARG TKN_CLIENT_VERSION=${TKN_CLIENT_VERSION}/" .konflux/dockerfiles/tkn.Dockerfile
       - name: Configure Docker authentication
         env:
           DOCKER_CONFIG: /home/runner/.docker
@@ -62,10 +91,10 @@ jobs:
               rpm-lockfile-prototype --image $BASE_IMAGE rpms.in.yaml
             "
       - name: Commit new changes
-        run: |          
-        
-          set -x          
-        
+        run: |
+
+          set -x
+
           git config user.name openshift-pipelines-bot
           git config user.email pipelines-extcomm@redhat.com
           git checkout -b actions/update/sources-release-v1.25.x
@@ -82,23 +111,23 @@ jobs:
           popd
           rm -rf upstream/.git
           git add -f upstream head .konflux
-          
+
           if [[ -z $(git status --porcelain --untracked-files=no) ]]; then
             echo "No change, exiting"
             exit 0
           fi
-          
+
           git commit -F- <<EOF
           [bot] Update release-v1.25.x from tektoncd/cli:release-v0.47.x to ${NEW_COMMIT}
-          
+
               $ git diff --stat ${NEW_COMMIT}..${OLD_COMMIT}
           $(cat /tmp/diff.txt | sed 's/^/    /' | head -c 55555)
-          
+
           https://github.com/tektoncd/cli/compare/${NEW_COMMIT}..${OLD_COMMIT}
           EOF
-          
+
           git push -f origin actions/update/sources-release-v1.25.x
-          
+
           if [ "$(gh pr list --base release-v1.25.x --head actions/update/sources-release-v1.25.x --json url --jq 'length')" = "0" ]; then
             echo "creating PR..."
             gh pr create -B release-v1.25.x -H actions/update/sources-release-v1.25.x --label=automated --label=upstream --fill
