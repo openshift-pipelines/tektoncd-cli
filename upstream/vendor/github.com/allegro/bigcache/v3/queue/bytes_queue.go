@@ -17,7 +17,6 @@ var (
 	errEmptyQueue       = &queueError{"Empty queue"}
 	errInvalidIndex     = &queueError{"Index must be greater than zero. Invalid index."}
 	errIndexOutOfBounds = &queueError{"Index out of range"}
-	errFullQueue        = &queueError{"Full queue. Maximum size limit reached."}
 )
 
 // BytesQueue is a non-thread safe queue type of fifo based on bytes array.
@@ -93,7 +92,7 @@ func (q *BytesQueue) Push(data []byte) (int, error) {
 		if q.canInsertBeforeHead(neededSize) {
 			q.tail = leftMarginIndex
 		} else if q.capacity+neededSize >= q.maxCapacity && q.maxCapacity > 0 {
-			return -1, errFullQueue
+			return -1, &queueError{"Full queue. Maximum size limit reached."}
 		} else {
 			q.allocateAdditionalMemory(neededSize)
 		}
@@ -124,7 +123,7 @@ func (q *BytesQueue) allocateAdditionalMemory(minimum int) {
 
 		if q.tail <= q.head {
 			if q.tail != q.head {
-				// created slice is slightly larger than need but this is fine after only the needed bytes are copied
+				// created slice is slightly larger then need but this is fine after only the needed bytes are copied
 				q.push(make([]byte, q.head-q.tail), q.head-q.tail)
 			}
 
@@ -240,13 +239,6 @@ func (q *BytesQueue) peek(index int) ([]byte, int, error) {
 	}
 
 	blockSize, n := binary.Uvarint(q.array[index:])
-	if n <= 0 {
-		return nil, 0, errIndexOutOfBounds
-	}
-
-	if blockSize < uint64(n) || blockSize > uint64(len(q.array)-index) {
-		return nil, 0, errIndexOutOfBounds
-	}
 	return q.array[index+n : index+int(blockSize)], int(blockSize), nil
 }
 

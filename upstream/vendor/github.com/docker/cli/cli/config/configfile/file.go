@@ -1,5 +1,5 @@
 // FIXME(thaJeztah): remove once we are a module; the go:build directive prevents go from downgrading language version to go1.16:
-//go:build go1.26
+//go:build go1.25
 
 package configfile
 
@@ -232,7 +232,8 @@ func (c *ConfigFile) Save() (retErr error) {
 		cfgFile = f
 	} else if os.IsNotExist(err) {
 		// extract the path from the error if the configfile does not exist or is a dangling symlink
-		if pathError, ok := errors.AsType[*os.PathError](err); ok {
+		var pathError *os.PathError
+		if errors.As(err, &pathError) {
 			cfgFile = pathError.Path
 		}
 	}

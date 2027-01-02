@@ -2,7 +2,7 @@ package bigcache
 
 import (
 	"context"
-	"errors"
+	"fmt"
 	"time"
 )
 
@@ -32,14 +32,13 @@ type Response struct {
 type RemoveReason uint32
 
 const (
-	_ RemoveReason = iota
 	// Expired means the key is past its LifeWindow.
-	Expired
+	Expired = RemoveReason(1)
 	// NoSpace means the key is the oldest and the cache size was at its maximum when Set was called, or the
 	// entry exceeded the maximum shard size.
-	NoSpace
+	NoSpace = RemoveReason(2)
 	// Deleted means Delete was called and this key was removed as a result.
-	Deleted
+	Deleted = RemoveReason(3)
 )
 
 // New initialize new instance of BigCache
@@ -58,21 +57,16 @@ func NewBigCache(config Config) (*BigCache, error) {
 
 func newBigCache(ctx context.Context, config Config, clock clock) (*BigCache, error) {
 	if !isPowerOfTwo(config.Shards) {
-		return nil, errors.New("Shards number must be power of two") //nolint:staticcheck // keep for backward compatibility
+		return nil, fmt.Errorf("Shards number must be power of two")
 	}
 	if config.MaxEntrySize < 0 {
-		return nil, errors.New("MaxEntrySize must be >= 0")
+		return nil, fmt.Errorf("MaxEntrySize must be >= 0")
 	}
 	if config.MaxEntriesInWindow < 0 {
-		return nil, errors.New("MaxEntriesInWindow must be >= 0")
+		return nil, fmt.Errorf("MaxEntriesInWindow must be >= 0")
 	}
 	if config.HardMaxCacheSize < 0 {
-		return nil, errors.New("HardMaxCacheSize must be >= 0")
-	}
-
-	lifeWindowSeconds := uint64(config.LifeWindow.Seconds())
-	if config.CleanWindow > 0 && lifeWindowSeconds == 0 {
-		return nil, errors.New("LifeWindow must be >= 1s when CleanWindow is set")
+		return nil, fmt.Errorf("HardMaxCacheSize must be >= 0")
 	}
 
 	if config.Hasher == nil {
@@ -81,7 +75,7 @@ func newBigCache(ctx context.Context, config Config, clock clock) (*BigCache, er
 
 	cache := &BigCache{
 		shards:     make([]*cacheShard, config.Shards),
-		lifeWindow: lifeWindowSeconds,
+		lifeWindow: uint64(config.LifeWindow.Seconds()),
 		clock:      clock,
 		hash:       config.Hasher,
 		config:     config,
@@ -111,6 +105,7 @@ func newBigCache(ctx context.Context, config Config, clock clock) (*BigCache, er
 			for {
 				select {
 				case <-ctx.Done():
+					fmt.Println("ctx done, shutting down bigcache cleanup routine")
 					return
 				case t := <-ticker.C:
 					cache.cleanUp(uint64(t.Unix()))
@@ -159,7 +154,7 @@ func (c *BigCache) Set(key string, entry []byte) error {
 
 // Append appends entry under the key if key exists, otherwise
 // it will set the key (same behaviour as Set()). With Append() you can
-// concatenate multiple entries under the same key in a lock-optimized way.
+// concatenate multiple entries under the same key in an lock optimized way.
 func (c *BigCache) Append(key string, entry []byte) error {
 	hashedKey := c.hash.Sum64(key)
 	shard := c.getShard(hashedKey)
@@ -189,7 +184,7 @@ func (c *BigCache) ResetStats() error {
 	return nil
 }
 
-// Len computes the number of entries in the cache.
+// Len computes number of entries in cache
 func (c *BigCache) Len() int {
 	var len int
 	for _, shard := range c.shards {
@@ -198,7 +193,7 @@ func (c *BigCache) Len() int {
 	return len
 }
 
-// Capacity returns the amount of bytes stored in the cache.
+// Capacity returns amount of bytes store in the cache.
 func (c *BigCache) Capacity() int {
 	var len int
 	for _, shard := range c.shards {
@@ -269,9 +264,7 @@ func (c *BigCache) notProvidedOnRemove(wrappedEntry []byte, reason RemoveReason)
 }
 
 func (c *BigCache) providedOnRemoveWithMetadata(wrappedEntry []byte, reason RemoveReason) {
-	key := readKeyFromEntry(wrappedEntry)
-
-	hashedKey := c.hash.Sum64(key)
+	hashedKey := c.hash.Sum64(readKeyFromEntry(wrappedEntry))
 	shard := c.getShard(hashedKey)
-	c.config.OnRemoveWithMetadata(key, readEntry(wrappedEntry), shard.getKeyMetadata(hashedKey))
+	c.config.OnRemoveWithMetadata(readKeyFromEntry(wrappedEntry), readEntry(wrappedEntry), shard.getKeyMetadata(hashedKey))
 }
