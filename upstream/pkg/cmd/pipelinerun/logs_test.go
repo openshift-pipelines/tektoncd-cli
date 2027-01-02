@@ -197,9 +197,7 @@ func TestLog_PrStatusToUnixStatus(t *testing.T) {
 					},
 				},
 			},
-			// No conditions means the PipelineRun has not yet been evaluated;
-			// this is treated as a general failure (1), not "resource not found" (2).
-			expected: 1,
+			expected: 2,
 		},
 		{
 			name: "Condition status is false",

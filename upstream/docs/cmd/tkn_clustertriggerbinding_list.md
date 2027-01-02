@@ -24,14 +24,6 @@ or
 
 	tkn ctb ls
 
-List ClusterTriggerBindings as a JSON array:
-
-	tkn clustertriggerbinding list -o json
-
-List ClusterTriggerBindings as a YAML array:
-
-	tkn clustertriggerbinding list -o yaml
-
 
 ### Options
 

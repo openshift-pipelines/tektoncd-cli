@@ -20,18 +20,18 @@ import (
 	"syscall"
 
 	"github.com/tektoncd/cli/pkg/cli"
-	tknCmd "github.com/tektoncd/cli/pkg/cmd"
+	"github.com/tektoncd/cli/pkg/cmd"
 	"github.com/tektoncd/cli/pkg/plugins"
 	_ "k8s.io/client-go/plugin/pkg/client/auth"
 )
 
 func main() {
 	tp := &cli.TektonParams{}
-	tkn := tknCmd.Root(tp)
+	tkn := cmd.Root(tp)
 
 	args := os.Args[1:]
-	found, _, _ := tkn.Find(args)
-	if found != nil && found == tkn && len(args) > 0 {
+	cmd, _, _ := tkn.Find(args)
+	if cmd != nil && cmd == tkn && len(args) > 0 {
 		exCmd, err := plugins.FindPlugin(os.Args[1])
 		// if we can't find command then execute the normal tkn command.
 		if err != nil {
@@ -48,5 +48,7 @@ func main() {
 	}
 
 CoreTkn:
-	os.Exit(tknCmd.Execute(tkn, os.Args[1:], os.Stderr))
+	if err := tkn.Execute(); err != nil {
+		os.Exit(1)
+	}
 }

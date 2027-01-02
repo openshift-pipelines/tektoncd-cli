@@ -76,8 +76,7 @@ Show logs for given Task and associated TaskRun:
 			"commandType": "main",
 		},
 
-		Args: cobra.MaximumNArgs(2),
-		PreRunE: func(cmd *cobra.Command, args []string) error {
+		Args: func(cmd *cobra.Command, args []string) error {
 			if err := flags.InitParams(p, cmd); err != nil {
 				return err
 			}
